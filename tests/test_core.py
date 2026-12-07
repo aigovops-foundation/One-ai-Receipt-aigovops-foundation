@@ -177,6 +177,46 @@ def test_privacy_guards(keys):
     assert not verify_receipt(r, public)["valid"]
 
 
+def _custody_warnings(out):
+    return [w for w in out["warnings"] if w.startswith("runtime.environment")]
+
+
+def test_measurement_root_custody_warns_but_keeps_level(keys):
+    private, public = keys
+    p = payload()
+    p["predicates"]["witness"] = witness()
+    # a third-party-held root: no custody warning
+    p["predicates"]["runtime"]["environment"] = {"attestation": "tee-quote", "measurement_root": "third-party-held", "measurement_root_class": "cpu-tee"}
+    out = verify_receipt(emit_receipt(p, private, assurance="OR-3"), public)
+    assert out["valid"] and out["verified_level"] == "OR-3" and not _custody_warnings(out)
+    # operator-held, not assessed or not declared: one warning each, level unchanged
+    for root, words in (("operator-held", "held by the operator"), ("not-assessed", "was not assessed"), (None, "not declared")):
+        env = {"attestation": "tee-quote"}
+        if root:
+            env["measurement_root"] = root
+        p["predicates"]["runtime"]["environment"] = env
+        out = verify_receipt(emit_receipt(p, private, assurance="OR-3"), public)
+        assert out["valid"] and out["verified_level"] == "OR-3", root
+        found = _custody_warnings(out)
+        assert len(found) == 1 and words in found[0] and "not that the reference code ran" in found[0], (root, found)
+
+
+def test_measurement_root_needs_attestation_and_known_values(keys):
+    private, public = keys
+    p = payload()
+    # no attestation at all: no custody warning
+    assert not _custody_warnings(verify_receipt(emit_receipt(p, private), public))
+    # a declared root with no attestation evidence is flagged
+    p["predicates"]["runtime"]["environment"] = {"attestation": "none", "measurement_root": "operator-held"}
+    out = verify_receipt(emit_receipt(p, private), public)
+    assert out["valid"] and any("without any attestation" in w for w in _custody_warnings(out))
+    # values outside the enums fail the schema
+    for env in ({"attestation": "tee-quote", "measurement_root": "provider-held"}, {"attestation": "tee-quote", "measurement_root_class": "tpm"}):
+        p["predicates"]["runtime"]["environment"] = env
+        out = verify_receipt(emit_receipt(p, private), public)
+        assert not out["valid"] and any(e.startswith("schema:") for e in out["errors"]), env
+
+
 def test_canonical_rejects_floats():
     with pytest.raises(ValueError):
         canonical_bytes({"a": 1.5})
