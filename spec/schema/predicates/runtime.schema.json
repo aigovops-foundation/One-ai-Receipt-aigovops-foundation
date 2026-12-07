@@ -103,6 +103,24 @@
           "type": "string",
           "minLength": 1
         },
+        "measurement_root": {
+          "description": "Who holds the measurement root behind the attestation. not-assessed is read as operator-held. Tracks a change proposed for OVERT 2.0 (comments close 2 January 2027); not yet adopted.",
+          "enum": [
+            "third-party-held",
+            "operator-held",
+            "not-assessed"
+          ]
+        },
+        "measurement_root_class": {
+          "description": "What kind of root it is.",
+          "enum": [
+            "discrete-tpm",
+            "firmware-tpm",
+            "cpu-tee",
+            "hypervisor",
+            "other"
+          ]
+        },
         "region": {
           "type": "string",
           "minLength": 1
