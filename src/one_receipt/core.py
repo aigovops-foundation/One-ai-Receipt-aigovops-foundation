@@ -50,6 +50,9 @@ LIMITATIONS = [
     "Commitments are content-free; a verifier cannot recover prompts, outputs, weights or personal data from this receipt.",
     "Assurance above OR-2 depends on an independent log and witnesses; the verified level is what the verifier could substantiate, not what the issuer claimed.",
 ]
+# Attestation kinds whose evidence comes from a measurement root. What that evidence shows depends
+# on who holds the root (custody tracks a change proposed for OVERT 2.0 §18.2.1; not yet adopted).
+ROOTED_ATTESTATION = {"rats-evidence", "tee-quote", "confidential-space", "pcc"}
 _PERSONAL = re.compile(r"(@|\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)", re.IGNORECASE)
 
 
@@ -372,6 +375,15 @@ def verify_receipt(receipt: dict, public_pem: bytes | None = None, schema_path: 
     consequential = receipt["transaction_type"] in {"policy-decision", "output-delivery", "human-review"}
     if contest and consequential and contest["human_review"]["available"] and contest["human_review"].get("reviewer_authority") == "none":
         warnings.append("contestability: human review is offered but the reviewer has no authority")
+
+    # --- measurement-root custody: a warning only, never a change to the verified level
+    environment = predicates.get("runtime", {}).get("environment", {})
+    attestation, root = environment.get("attestation"), environment.get("measurement_root")
+    if attestation in ROOTED_ATTESTATION and root != "third-party-held":
+        holder = {"operator-held": "is held by the operator", "not-assessed": "was not assessed"}.get(root, "is not declared, so it is read as not assessed")
+        warnings.append(f"runtime.environment: the measurement root {holder}; the {attestation} attestation shows what the root reported after the challenge, not that the reference code ran")
+    elif root and attestation in (None, "none"):
+        warnings.append("runtime.environment: measurement_root is declared without any attestation evidence")
     checks["limitations"] = len(limitations) > 0
 
     valid = not errors

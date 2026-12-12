@@ -70,7 +70,13 @@ export interface RuntimePredicate {
   content_included: false;
   input_commitment?: Commitment; output_commitment?: Commitment;
   counts?: { input_tokens?: number; output_tokens?: number; tool_calls?: number; latency_ms?: number };
-  environment?: { attestation?: "none" | "rats-evidence" | "tee-quote" | "confidential-space" | "pcc"; attestation_ref?: string; region?: string };
+  environment?: {
+    attestation?: "none" | "rats-evidence" | "tee-quote" | "confidential-space" | "pcc"; attestation_ref?: string;
+    /** Who holds the measurement root; not-assessed is read as operator-held (tracks a proposed OVERT 2.0 change). */
+    measurement_root?: "third-party-held" | "operator-held" | "not-assessed";
+    measurement_root_class?: "discrete-tpm" | "firmware-tpm" | "cpu-tee" | "hypervisor" | "other";
+    region?: string;
+  };
   otel?: { trace_id?: string; span_id?: string };
   child_receipt_ids?: Urn[];
 }
