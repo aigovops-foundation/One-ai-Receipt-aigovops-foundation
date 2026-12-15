@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `runtime.environment` gains two optional fields, `measurement_root` (`third-party-held`, `operator-held`, `not-assessed`) and `measurement_root_class` (`discrete-tpm`, `firmware-tpm`, `cpu-tee`, `hypervisor`, `other`), in the schema, the TypeScript contract and spec §4.6. They track a custody declaration proposed for OVERT 2.0 (§18.2.1), not yet adopted.
+- The reference verifier warns when a rooted attestation (`rats-evidence`, `tee-quote`, `confidential-space`, `pcc`) is not declared `third-party-held`, and when a root is declared with no attestation. No verified level changes; all 13 vectors keep their verdicts. Two new tests (19 in all).
+- Delta matrix: an OVERT 2.0 watch line.
+
 ## 0.2.1 — 2026-09-29
 
 - SAIL review (`docs/reviews/2026-09-29-sail.md`): `sail` and `owasp-agentic` added to control vocabularies (schema, TypeScript, spec); crosswalk `spec/crosswalks/sail-v2.md` (by id only — SAIL is CC BY-NC-SA); SAIL row in the delta matrix; vector 13 (Knight Capital held action carrying SAIL 5.13 / 6.14). Proposed for v0.3: `transaction_type: lifecycle-event` for agent decommissioning (SAIL 7.7).
