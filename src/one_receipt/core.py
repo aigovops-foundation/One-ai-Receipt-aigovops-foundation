@@ -382,8 +382,8 @@ def verify_receipt(receipt: dict, public_pem: bytes | None = None, schema_path: 
     if attestation in ROOTED_ATTESTATION and root != "third-party-held":
         holder = {"operator-held": "is held by the operator", "not-assessed": "was not assessed"}.get(root, "is not declared, so it is read as not assessed")
         warnings.append(f"runtime.environment: the measurement root {holder}; the {attestation} attestation shows what the root reported after the challenge, not that the reference code ran")
-    elif root and attestation in (None, "none"):
-        warnings.append("runtime.environment: measurement_root is declared without any attestation evidence")
+    elif (root or environment.get("measurement_root_class")) and attestation in (None, "none"):
+        warnings.append("runtime.environment: a measurement root is declared without any attestation evidence")
     checks["limitations"] = len(limitations) > 0
 
     valid = not errors

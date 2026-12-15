@@ -210,6 +210,10 @@ def test_measurement_root_needs_attestation_and_known_values(keys):
     p["predicates"]["runtime"]["environment"] = {"attestation": "none", "measurement_root": "operator-held"}
     out = verify_receipt(emit_receipt(p, private), public)
     assert out["valid"] and any("without any attestation" in w for w in _custody_warnings(out))
+    # a root class alone, with no attestation, gets the same warning
+    p["predicates"]["runtime"]["environment"] = {"measurement_root_class": "discrete-tpm"}
+    out = verify_receipt(emit_receipt(p, private), public)
+    assert out["valid"] and any("without any attestation" in w for w in _custody_warnings(out))
     # values outside the enums fail the schema
     for env in ({"attestation": "tee-quote", "measurement_root": "provider-held"}, {"attestation": "tee-quote", "measurement_root_class": "tpm"}):
         p["predicates"]["runtime"]["environment"] = env
